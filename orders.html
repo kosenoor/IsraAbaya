@@ -1,0 +1,263 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Customer Orders — Isra Abaya Admin</title>
+
+
+  <style>
+    :root{--bg:#fbfbfc;--card:#fff;--muted:#666;--accent:#222;--primary:#2b6cb0}
+    *{box-sizing:border-box}
+    body{font-family:Inter,system-ui,Segoe UI,Roboto,Helvetica,Arial;margin:0;background:var(--bg);color:var(--accent)}
+
+/* 🌸 Strong floral background overlay */
+  body::before{
+    content:"";
+    position:fixed;
+    top:0;left:0;width:100%;height:100%;
+    background-image:
+      url('https://img.pikbest.com/backgrounds/20241130/elegant-goemetry-waves-with-flowers-3d-interior-mural-wall-decor-wallpaper-for-living-room_11149788.jpg!bwr800');
+    background-size:cover;
+    background-repeat:no-repeat;
+    background-attachment:fixed;
+    background-position:center;
+    opacity:0.22;
+    z-index:-1;
+  }
+
+
+
+
+    header{background:#111;color:#fff;padding:18px 24px;display:flex;align-items:center;justify-content:space-between;position:relative}
+    header h1{margin:0;font-size:20px;letter-spacing:0.4px}
+    header nav a{color:#fff;margin-left:12px;text-decoration:none;position:relative}
+    header nav a.cart-link, header nav a.account-link{display:flex;align-items:center}
+    .cart-badge{background:red;color:#fff;border-radius:50%;font-size:12px;width:18px;height:18px;display:flex;align-items:center;justify-content:center;position:absolute;top:-6px;right:-6px}
+    .container{max-width:1100px;margin:28px auto;padding:0 18px}
+    .grid{display:grid;grid-template-columns:1fr 320px;gap:20px}
+    .card{background:var(--card);border-radius:12px;padding:16px;box-shadow:0 6px 18px rgba(12,18,30,0.06)}
+    .products{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:16px}
+    .product{border-radius:10px;overflow:hidden;background:#fff;border:1px solid #eee}
+    .product img{width:100%;height:260px;object-fit:cover}
+    .product .body{padding:12px}
+    .product h3{margin:0 0 6px;font-size:16px}
+    .product p{margin:0 0 10px;color:var(--muted);font-size:13px}
+    .product .meta{display:flex;justify-content:space-between;align-items:center}
+    .btn{display:inline-block;padding:8px 12px;border-radius:8px;text-decoration:none;background:var(--primary);color:#fff;font-weight:600;border:none;cursor:pointer}
+    .btn.alt{background:#eee;color:var(--accent)}
+    .btn.delete{background:red;color:#fff;}
+    .cart-item{display:flex;gap:12px;margin-bottom:12px}
+    .cart-item img{width:64px;height:64px;object-fit:cover;border-radius:6px}
+    label{display:block;margin-bottom:6px;font-weight:600}
+    input[type=text], input[type=email], input[type=tel], input[type=password], textarea, select{width:100%;padding:10px;border-radius:8px;border:1px solid #ddd}
+    .admin-actions{display:flex;gap:8px;flex-wrap:wrap}
+    .small{font-size:13px;padding:6px 10px}
+    footer{padding:24px;text-align:center;color:var(--muted)}
+    .modal-overlay{position:fixed;top:0;left:0;width:100%;height:100%;background:rgba(0,0,0,0.5);display:none;align-items:center;justify-content:center;z-index:999}
+    .modal{background:#fff;border-radius:12px;padding:20px;width:90%;max-width:500px;max-height:80%;overflow-y:auto;position:relative}
+    .modal h3{margin-top:0}
+    .modal .close-btn{position:absolute;top:12px;right:12px;background:red;color:#fff;border:none;padding:6px 10px;border-radius:6px;cursor:pointer}
+    .order-item{border-bottom:1px solid #eee;padding:10px 0;margin-bottom:10px}
+    .order-item:last-child{border-bottom:none;margin-bottom:0;padding-bottom:0}
+    @media (max-width:900px){.grid{grid-template-columns:1fr} .product img{height:200px}}
+  </style>
+
+
+
+
+<script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-database-compat.js"></script>
+</head>
+<body>
+<header>
+  <div><strong>Customer Orders</strong></div>
+  <nav>
+    <a href="admin.html" style="color:#fff;text-decoration:none;margin-right:10px">← Back to Admin</a>
+    <button id="signOutBtn" class="btn alt" onclick="signOut()">Sign Out</button>
+  </nav>
+</header>
+
+<main class="container">
+  <div class="card">
+    <h2>All Orders</h2>
+    <div class="muted">List of customer orders placed through the store</div>
+    <div class="search">
+      <input id="searchBox" type="text" placeholder="Search by customer name, email, contact, item, or order ID..."/>
+      <label for="startDate">From:</label>
+      <input type="date" id="startDate" />
+      <label for="endDate">To:</label>
+      <input type="date" id="endDate" />
+      <label for="statusFilter">Status:</label>
+      <select id="statusFilter">
+        <option value="all">All</option>
+        <option value="Pending">Pending</option>
+        <option value="Shipped">Shipped</option>
+        <option value="Delivered">Delivered</option>
+        <option value="Cancelled">Cancelled</option>
+      </select>
+      <button class="btn alt" onclick="loadOrders()">Filter</button>
+      <button class="btn alt" onclick="clearFilters()">Clear</button>
+      <button class="btn alt" onclick="deleteSelectedOrders()">Delete Selected</button>
+      <button class="btn alt" onclick="deleteAllOrders()">Delete All</button>
+    </div>
+    <table id="ordersTable">
+      <thead>
+        <tr>
+          <th><input type="checkbox" id="selectAll" onclick="toggleSelectAll(this)"/></th>
+          <th>Order ID</th>
+          <th>Date</th>
+          <th>Customer</th>
+          <th>Email</th>
+          <th>Contact</th>
+          <th>Items</th>
+          <th>Total (Rs.)</th>
+          <th>Status</th>
+        </tr>
+      </thead>
+      <tbody id="ordersBody">
+        <tr><td colspan="9" class="muted">Loading orders...</td></tr>
+      </tbody>
+    </table>
+  </div>
+</main>
+
+<script>
+const firebaseConfig = {
+  apiKey: "AIzaSyDsX35jGRSCeBF9uMK17UAjP0_oR92Qdt0",
+  authDomain: "isra-abaya.firebaseapp.com",
+  databaseURL: "https://isra-abaya-default-rtdb.asia-southeast1.firebasedatabase.app",
+  projectId: "isra-abaya",
+  storageBucket: "isra-abaya.firebasestorage.app",
+  messagingSenderId: "130998946675",
+  appId: "1:130998946675:web:e78ff83033c2a5151e5306",
+  measurementId: "G-2LRR8RXHQ2"
+};
+firebase.initializeApp(firebaseConfig);
+const db = firebase.database();
+const auth = firebase.auth();
+
+const ADMIN_EMAILS = ['kosenoor@gmail.com', 'admin@israabaya.com'];
+const STATUS_OPTIONS = ['Pending', 'Shipped', 'Delivered', 'Cancelled'];
+
+auth.onAuthStateChanged(user=>{
+  if(!user || !ADMIN_EMAILS.includes(user.email.toLowerCase())){
+    alert("Access denied. Please sign in again.");
+    window.location.href = "admin.html";
+  } else {
+    loadOrders();
+  }
+});
+
+function clearFilters(){
+  document.getElementById('searchBox').value='';
+  document.getElementById('startDate').value='';
+  document.getElementById('endDate').value='';
+  document.getElementById('statusFilter').value='all';
+  loadOrders();
+}
+
+function toggleSelectAll(master){
+  const checkboxes = document.querySelectorAll('.orderCheckbox');
+  checkboxes.forEach(cb => cb.checked = master.checked);
+}
+
+async function loadOrders(){
+  const body = document.getElementById('ordersBody');
+  body.innerHTML = '<tr><td colspan="9" class="muted">Loading...</td></tr>';
+  const snap = await db.ref('orders').once('value');
+  const data = snap.val();
+  if(!data){ 
+    body.innerHTML = '<tr><td colspan="9" class="muted">No orders found</td></tr>'; 
+    return; 
+  }
+
+  const orders = Object.entries(data).sort((a,b)=>(b[1].createdAt||0)-(a[1].createdAt||0));
+  const query = document.getElementById('searchBox').value.toLowerCase();
+  const startDate = document.getElementById('startDate').value ? new Date(document.getElementById('startDate').value).getTime() : null;
+  const endDate = document.getElementById('endDate').value ? new Date(document.getElementById('endDate').value).getTime() + 86400000 : null;
+  const statusFilter = document.getElementById('statusFilter').value;
+
+  const rows = [];
+
+  for(const [id,o] of orders){
+    const custName = o.customer?.name || '-';
+    const custEmail = o.customer?.email || '-';
+    const custPhone = o.customer?.phone || '-';
+    const orderDate = o.createdAt || 0;
+    const orderStatus = o.status || 'Pending';
+
+    if((startDate && orderDate < startDate) || (endDate && orderDate >= endDate)) continue;
+    if(statusFilter !== 'all' && orderStatus !== statusFilter) continue;
+
+    const itemsList = (o.items || []).map(it => `${it.name} (x${it.qty})`).join('<br>') || '-';
+
+    if(query && !(
+      id.toLowerCase().includes(query) ||
+      custName.toLowerCase().includes(query) ||
+      custEmail.toLowerCase().includes(query) ||
+      custPhone.toLowerCase().includes(query) ||
+      itemsList.toLowerCase().includes(query)
+    )) continue;
+
+    const dateStr = orderDate ? new Date(orderDate).toLocaleString() : '-';
+
+    rows.push(`
+      <tr>
+        <td><input type="checkbox" class="orderCheckbox" value="${id}"/></td>
+        <td>${id}</td>
+        <td>${dateStr}</td>
+        <td>${custName}</td>
+        <td>${custEmail}</td>
+        <td>${custPhone}</td>
+        <td>${itemsList}</td>
+        <td>${Number(o.total||0).toFixed(2)}</td>
+        <td>
+          <select onchange="updateStatus('${id}', this.value)">
+            ${STATUS_OPTIONS.map(s => `<option value="${s}" ${s===orderStatus?'selected':''}>${s}</option>`).join('')}
+          </select>
+          <button class="btn alt small" onclick="deleteOrder('${id}')">Delete</button>
+        </td>
+      </tr>
+    `);
+  }
+
+  body.innerHTML = rows.join('') || '<tr><td colspan="9" class="muted">No orders match search or filters</td></tr>';
+}
+
+function signOut(){
+  auth.signOut().then(()=>window.location.href='admin.html');
+}
+
+function updateStatus(orderId, status){
+  db.ref(`orders/${orderId}/status`).set(status).then(()=>{
+    console.log(`Order ${orderId} status updated to ${status}`);
+  }).catch(err=>{
+    alert('Failed to update status: '+err.message);
+  });
+}
+
+function deleteOrder(orderId){
+  if(confirm(`Are you sure you want to delete order ${orderId}?`)){
+    db.ref(`orders/${orderId}`).remove().then(()=>loadOrders());
+  }
+}
+
+function deleteSelectedOrders(){
+  const selected = Array.from(document.querySelectorAll('.orderCheckbox:checked')).map(cb => cb.value);
+  if(selected.length===0){ alert('No orders selected'); return; }
+  if(confirm(`Delete ${selected.length} selected orders?`)){
+    selected.forEach(id => db.ref(`orders/${id}`).remove());
+    setTimeout(loadOrders, 500);
+  }
+}
+
+function deleteAllOrders(){
+  if(confirm('Are you sure you want to delete ALL orders? This cannot be undone.')){
+    db.ref('orders').remove().then(()=>loadOrders());
+  }
+}
+</script>
+</body>
+</html>

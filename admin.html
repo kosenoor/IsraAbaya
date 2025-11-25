@@ -1,0 +1,407 @@
+<!-- admin.html -->
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Isra Abaya — Admin</title>
+
+  <style>
+    :root{--bg:#fbfbfc;--card:#fff;--muted:#666;--accent:#222;--primary:#2b6cb0}
+    *{box-sizing:border-box}
+    body{font-family:Inter,system-ui,Segoe UI,Roboto,Helvetica,Arial;margin:0;background:var(--bg);color:var(--accent)}
+
+/* 🌸 Strong floral background overlay */
+  body::before{
+    content:"";
+    position:fixed;
+    top:0;left:0;width:100%;height:100%;
+    background-image:
+      url('https://img.pikbest.com/backgrounds/20241130/elegant-goemetry-waves-with-flowers-3d-interior-mural-wall-decor-wallpaper-for-living-room_11149788.jpg!bwr800');
+    background-size:cover;
+    background-repeat:no-repeat;
+    background-attachment:fixed;
+    background-position:center;
+    opacity:0.22;
+    z-index:-1;
+  }
+
+
+
+
+    header{background:#111;color:#fff;padding:18px 24px;display:flex;align-items:center;justify-content:space-between;position:relative}
+    header h1{margin:0;font-size:20px;letter-spacing:0.4px}
+    header nav a{color:#fff;margin-left:12px;text-decoration:none;position:relative}
+    header nav a.cart-link, header nav a.account-link{display:flex;align-items:center}
+    .cart-badge{background:red;color:#fff;border-radius:50%;font-size:12px;width:18px;height:18px;display:flex;align-items:center;justify-content:center;position:absolute;top:-6px;right:-6px}
+    .container{max-width:1100px;margin:28px auto;padding:0 18px}
+    .grid{display:grid;grid-template-columns:1fr 320px;gap:20px}
+    .card{background:var(--card);border-radius:12px;padding:16px;box-shadow:0 6px 18px rgba(12,18,30,0.06)}
+    .products{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:16px}
+    .product{border-radius:10px;overflow:hidden;background:#fff;border:1px solid #eee}
+    .product img{width:100%;height:260px;object-fit:cover}
+    .product .body{padding:12px}
+    .product h3{margin:0 0 6px;font-size:16px}
+    .product p{margin:0 0 10px;color:var(--muted);font-size:13px}
+    .product .meta{display:flex;justify-content:space-between;align-items:center}
+    .btn{display:inline-block;padding:8px 12px;border-radius:8px;text-decoration:none;background:var(--primary);color:#fff;font-weight:600;border:none;cursor:pointer}
+    .btn.alt{background:#eee;color:var(--accent)}
+    .btn.delete{background:red;color:#fff;}
+    .cart-item{display:flex;gap:12px;margin-bottom:12px}
+    .cart-item img{width:64px;height:64px;object-fit:cover;border-radius:6px}
+    label{display:block;margin-bottom:6px;font-weight:600}
+    input[type=text], input[type=email], input[type=tel], input[type=password], textarea, select{width:100%;padding:10px;border-radius:8px;border:1px solid #ddd}
+    .admin-actions{display:flex;gap:8px;flex-wrap:wrap}
+    .small{font-size:13px;padding:6px 10px}
+    footer{padding:24px;text-align:center;color:var(--muted)}
+    .modal-overlay{position:fixed;top:0;left:0;width:100%;height:100%;background:rgba(0,0,0,0.5);display:none;align-items:center;justify-content:center;z-index:999}
+    .modal{background:#fff;border-radius:12px;padding:20px;width:90%;max-width:500px;max-height:80%;overflow-y:auto;position:relative}
+    .modal h3{margin-top:0}
+    .modal .close-btn{position:absolute;top:12px;right:12px;background:red;color:#fff;border:none;padding:6px 10px;border-radius:6px;cursor:pointer}
+    .order-item{border-bottom:1px solid #eee;padding:10px 0;margin-bottom:10px}
+    .order-item:last-child{border-bottom:none;margin-bottom:0;padding-bottom:0}
+    @media (max-width:900px){.grid{grid-template-columns:1fr} .product img{height:200px}}
+  </style>  
+
+
+
+
+
+  <!-- Firebase & EmailJS -->
+  <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-auth-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-database-compat.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/emailjs-com@3/dist/email.min.js"></script>
+</head>
+<body>
+  <header>
+    <div><strong>Isra Abaya Admin</strong></div>
+    <nav>
+      <a href="index.html" style="color:#fff;text-decoration:none;margin-right:10px">Shop</a>
+      <button id="signOutBtn" class="btn alt" style="display:none" onclick="adminSignOut()">Sign Out</button>
+    </nav>
+  </header>
+
+  <main class="container">
+    <!-- Login Card -->
+    <div id="authCard" class="card">
+      <h2>Admin Sign In</h2>
+      <label>Email</label>
+      <input id="adminEmail" type="email" autocomplete="username" />
+      <label>Password</label>
+      <input id="adminPass" type="password" autocomplete="current-password" />
+      <div style="margin-top:12px;display:flex;gap:8px;align-items:center">
+        <button class="btn" onclick="adminSignIn()">Sign in</button>
+        <button class="btn alt" onclick="fillDemo()">Fill demo</button>
+        <div id="authMsg" class="muted"></div>
+      </div>
+    </div>
+
+    <!-- Admin UI -->
+    <div id="adminUI" style="display:none">
+      <!-- Product Management Card -->
+      <div class="card">
+        <div style="display:flex;justify-content:space-between;align-items:center">
+          <div>
+            <h2>Manage Products</h2>
+            <div class="muted">Add, edit or remove products in your store</div>
+          </div>
+          <a class="btn" href="orders.html" target="_blank">View Customer Orders</a>
+        </div>
+
+        <div class="row" style="margin-top:12px">
+          <div>
+            <label>Product name</label><input id="p_name" type="text" />
+    
+		<label>Category</label>
+		<div style="display:flex;gap:6px;align-items:center">
+		<select id="p_cat_select" style="flex:1">
+	        <option value="">-- Select Category --</option>
+		</select>
+		<input id="p_cat_custom" type="text" placeholder="New category" style="flex:1" />
+		</div>
+		<small class="muted">Select existing or type new category</small>
+
+
+            <label>Price (Rs.)</label><input id="p_price" type="text" />
+            <label>Description</label><textarea id="p_desc" rows="3"></textarea>
+            <label style="margin-top:8px"><input id="p_promo" type="checkbox" /> Promotional item</label>
+            <div style="margin-top:8px;display:flex;gap:8px">
+              <button class="btn" onclick="saveProduct()">Save product</button>
+              <button class="btn alt" onclick="resetProductForm()">Reset</button>
+            </div>
+          </div>
+          <div>
+            <label>Image</label>
+            <input id="p_image" type="file" accept="image/*" />
+            <div id="imgPreview" style="margin-top:8px"></div>
+          </div>
+        </div>
+
+        <h3 style="margin-top:16px">Existing products</h3>
+        <div id="adminProducts"></div>
+      </div>
+
+      <!-- Quick Actions -->
+      <div class="card center">
+        <div style="max-width:760px;width:100%">
+          <h2>Quick actions</h2>
+          <div style="display:flex;gap:8px;margin-top:8px">
+            <button class="btn alt" onclick="importSample()">Import sample products</button>
+            <button class="btn alt" onclick="deleteAllProducts()">Delete all products</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Orders Management with Search & Filter -->
+      <div class="card">
+        <h2>Manage Orders</h2>
+        <div class="muted">View and update customer orders</div>
+
+        <!-- Search & Filter -->
+        <div style="margin-top:12px;display:flex;gap:8px;flex-wrap:wrap">
+          <input id="orderSearch" type="text" placeholder="Search by customer name/email/order #" style="flex:1" oninput="filterOrders()"/>
+          <select id="statusFilter" onchange="filterOrders()">
+            <option value="">All Statuses</option>
+            <option value="pending">Pending</option>
+            <option value="processing">Processing</option>
+            <option value="shipped">Shipped</option>
+            <option value="delivered">Delivered</option>
+            <option value="cancelled">Cancelled</option>
+          </select>
+        </div>
+
+        <div id="adminOrders" style="margin-top:12px"></div>
+      </div>
+    </div>
+  </main>
+
+  <script>
+    const firebaseConfig = {
+      apiKey: "AIzaSyDsX35jGRSCeBF9uMK17UAjP0_oR92Qdt0",
+      authDomain: "isra-abaya.firebaseapp.com",
+      databaseURL: "https://isra-abaya-default-rtdb.asia-southeast1.firebasedatabase.app",
+      projectId: "isra-abaya",
+      storageBucket: "isra-abaya.firebasestorage.app",
+      messagingSenderId: "130998946675",
+      appId: "1:130998946675:web:e78ff83033c2a5151e5306",
+      measurementId: "G-2LRR8RXHQ2"
+    };
+
+    firebase.initializeApp(firebaseConfig);
+    const auth = firebase.auth();
+    const db = firebase.database();
+    emailjs.init("YOUR_EMAILJS_USER_ID"); // replace with your EmailJS user ID
+
+    const ADMIN_EMAILS = ['kosenoor@gmail.com', 'admin@israabaya.com'];
+
+    auth.setPersistence(firebase.auth.Auth.Persistence.LOCAL).catch(()=>{});
+
+    auth.onAuthStateChanged(async user => {
+      const authCard = document.getElementById('authCard');
+      const adminUI = document.getElementById('adminUI');
+      const signOutBtn = document.getElementById('signOutBtn');
+      const authMsg = document.getElementById('authMsg');
+
+      if (user) {
+        if (!ADMIN_EMAILS.includes(user.email.toLowerCase())) {
+          auth.signOut();
+          authMsg.innerText = "Access denied. Use admin credentials.";
+          return;
+        }
+        authCard.style.display = 'none';
+        adminUI.style.display = 'block';
+        signOutBtn.style.display = 'inline-block';
+        authMsg.innerText = '';
+        await loadProducts();
+	await loadCategories();
+        await loadOrders();
+      } else {
+        authCard.style.display = 'block';
+        adminUI.style.display = 'none';
+        signOutBtn.style.display = 'none';
+      }
+    });
+
+    async function adminSignIn(){
+      const email = document.getElementById('adminEmail').value.trim();
+      const pass = document.getElementById('adminPass').value;
+      const authMsg = document.getElementById('authMsg');
+      authMsg.innerText = 'Signing in...';
+      try {
+        await auth.signInWithEmailAndPassword(email, pass);
+        authMsg.innerText = '✅ Signed in successfully';
+      } catch(err){
+        authMsg.innerText = 'Login failed: ' + err.message;
+      }
+    }
+
+    function adminSignOut(){ auth.signOut(); }
+    function fillDemo(){ document.getElementById('adminEmail').value = 'admin@israabaya.com'; document.getElementById('adminPass').value = 'demo-password'; }
+
+    // Product management code preserved from previous version
+    let editingId = null;
+    const imgInput = document.getElementById('p_image');
+    imgInput.addEventListener('change', e=>{
+      const file = e.target.files[0]; if(!file) return;
+      const reader = new FileReader();
+      reader.onload = ()=> document.getElementById('imgPreview').innerHTML = `<img src='${reader.result}' style='width:100%;height:180px;object-fit:cover;border-radius:8px'/>`;
+      reader.readAsDataURL(file);
+    });
+
+async function loadCategories() {
+  const snap = await db.ref('products').once('value');
+  const data = snap.val() || {};
+  const categories = new Set();
+  Object.values(data).forEach(p => {
+    if (p.category) categories.add(p.category);
+  });
+
+  const select = document.getElementById('p_cat_select');
+  select.innerHTML = '<option value="">-- Select Category --</option>';
+  [...categories].sort().forEach(cat => {
+    const opt = document.createElement('option');
+    opt.value = cat;
+    opt.textContent = cat;
+    select.appendChild(opt);
+  });
+}
+
+
+
+    async function saveProduct(){
+      const name = document.getElementById('p_name').value.trim();
+      if(!name) return alert('Product name required');
+
+	const selectedCat = document.getElementById('p_cat_select').value.trim();
+	const newCat = document.getElementById('p_cat_custom').value.trim();
+	const cat = newCat || selectedCat || 'General';
+
+      const price = Number(document.getElementById('p_price').value) || 0;
+      const desc = document.getElementById('p_desc').value.trim();
+      const promo = document.getElementById('p_promo').checked;
+      const file = document.getElementById('p_image').files[0];
+      let imageUrl = '';
+      if(file){
+        const reader = new FileReader();
+        imageUrl = await new Promise(r=>{reader.onload=e=>r(e.target.result);reader.readAsDataURL(file);});
+      }
+      const product = {name, category:cat, price, description:desc, promo, image:imageUrl, updatedAt: Date.now()};
+      const ref = db.ref('products');
+      if(editingId){ await ref.child(editingId).set(product); editingId=null; }
+      else await ref.push(product);
+      resetProductForm(); loadProducts();
+    }
+
+    function resetProductForm(){
+      editingId=null;
+      ['p_name','p_cat','p_price','p_desc'].forEach(id=>document.getElementById(id).value='');
+      document.getElementById('p_promo').checked=false;
+      document.getElementById('p_image').value='';
+      document.getElementById('imgPreview').innerHTML='';
+    }
+
+    async function loadProducts(){
+      const snap = await db.ref('products').once('value');
+      const data = snap.val() || {};
+      const list = Object.entries(data).sort((a,b)=>(b[1].updatedAt||0)-(a[1].updatedAt||0));
+      const el = document.getElementById('adminProducts'); el.innerHTML='';
+      if(!list.length){ el.innerHTML='<div class="muted">No products yet</div>'; return; }
+      list.forEach(([id,p])=>{
+        const div = document.createElement('div'); div.className='product-row card';
+        div.innerHTML=`
+          <img src="${p.image||'https://via.placeholder.com/100'}"/>
+          <div style="flex:1">
+            <strong>${p.name}</strong>
+            <div class="muted">${p.category} • Rs. ${Number(p.price||0).toFixed(2)} ${p.promo?'<span style="color:var(--primary);font-weight:700;margin-left:8px">PROMO</span>':''}</div>
+          </div>
+          <div style="display:flex;flex-direction:column;gap:6px">
+            <button class="btn small" onclick='editProduct("${id}")'>Edit</button>
+            <button class="btn alt small" onclick='deleteProduct("${id}")'>Delete</button>
+          </div>`;
+        el.appendChild(div);
+      });
+    }
+
+    async function editProduct(id){
+      const snap = await db.ref('products/'+id).once('value');
+      const p = snap.val(); if(!p) return alert('Product not found');
+      editingId=id;
+      document.getElementById('p_name').value=p.name;
+      document.getElementById('p_cat').value=p.category;
+      document.getElementById('p_price').value=p.price;
+      document.getElementById('p_desc').value=p.description;
+      document.getElementById('p_promo').checked=!!p.promo;
+      document.getElementById('imgPreview').innerHTML=p.image?`<img src="${p.image}" style="width:100%;height:180px;object-fit:cover;border-radius:8px"/>`:''; 
+      window.scrollTo({top:0,behavior:'smooth'});
+    }
+
+    async function deleteProduct(id){ if(!confirm('Delete this product?')) return; await db.ref('products/'+id).remove(); loadProducts(); }
+    function importSample(){ const samples=[{name:'Classic Abaya',category:'Abaya',price:120,description:'Elegant long abaya',promo:true,image:'https://via.placeholder.com/300',updatedAt:Date.now()},{name:'Silk Scarf',category:'Scarf',price:45,description:'Soft silk scarf',promo:false,image:'https://via.placeholder.com/300',updatedAt:Date.now()}]; samples.forEach(p=>db.ref('products').push(p)); loadProducts(); }
+    async function deleteAllProducts(){ if(!confirm('Delete all products?')) return; await db.ref('products').remove(); loadProducts(); }
+
+    // Orders management
+    let allOrders = [];
+    async function loadOrders(){
+      const snap = await db.ref('orders').once('value');
+      const data = snap.val() || {};
+      allOrders = Object.entries(data).sort((a,b)=>(b[1].timestamp||0)-(a[1].timestamp||0));
+      renderOrders(allOrders);
+    }
+
+    function renderOrders(list){
+      const el = document.getElementById('adminOrders'); 
+      el.innerHTML = '';
+      if(!list.length){ el.innerHTML='<div class="muted">No orders found</div>'; return; }
+      list.forEach(([id,o])=>{
+        const div = document.createElement('div'); div.className='order-row card';
+        let productsHTML='';
+        for(const p of o.items || []) productsHTML+=`<div>${p.name} x ${p.qty}</div>`;
+        div.innerHTML=`
+          <div style="flex:1">
+            <strong>Order #${id}</strong>
+            <div class="muted">${o.customer.name} • ${o.customer.email} • ${o.customer.phone}</div>
+            <div>${productsHTML}</div>
+            <label>Status</label>
+            <select onchange="updateOrderStatus('${id}', this.value)">
+              <option value="pending" ${o.status==='pending'?'selected':''}>Pending</option>
+              <option value="processing" ${o.status==='processing'?'selected':''}>Processing</option>
+              <option value="shipped" ${o.status==='shipped'?'selected':''}>Shipped</option>
+              <option value="delivered" ${o.status==='delivered'?'selected':''}>Delivered</option>
+              <option value="cancelled" ${o.status==='cancelled'?'selected':''}>Cancelled</option>
+            </select>
+          </div>`;
+        el.appendChild(div);
+      });
+    }
+
+    function filterOrders(){
+      const search = document.getElementById('orderSearch').value.toLowerCase().trim();
+      const status = document.getElementById('statusFilter').value;
+      const filtered = allOrders.filter(([id,o])=>{
+        const text = `${id} ${o.customer.name} ${o.customer.email}`.toLowerCase();
+        const statusMatch = status ? o.status===status : true;
+        const textMatch = search ? text.includes(search) : true;
+        return statusMatch && textMatch;
+      });
+      renderOrders(filtered);
+    }
+
+    async function updateOrderStatus(id,newStatus){
+      await db.ref('orders/'+id+'/status').set(newStatus);
+      alert(`Order #${id} status updated to ${newStatus}`);
+      sendEmailNotification(id,newStatus);
+      loadOrders();
+    }
+
+    function sendEmailNotification(orderId,status){
+      const order = allOrders.find(([id])=>id===orderId);
+      if(!order) return;
+      const [id,o] = order;
+      emailjs.send("YOUR_SERVICE_ID","YOUR_TEMPLATE_ID",{order_number:id,customer_name:o.customer.name,customer_email:o.customer.email,status:status})
+      .then(()=>console.log(`Email sent for order #${id}`))
+      .catch(err=>console.error('Email error:',err));
+    }
+  </script>
+</body>
+</html>

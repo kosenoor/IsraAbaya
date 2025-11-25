@@ -1,0 +1,420 @@
+<!DOCTYPE html>  
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Ïsra Abaya — Shop</title>
+  <style>
+    :root{--bg:#fbfbfc;--card:#fff;--muted:#666;--accent:#222;--primary:#2b6cb0}
+    *{box-sizing:border-box}
+    body{font-family:Inter,system-ui,Segoe UI,Roboto,Helvetica,Arial;margin:0;background:var(--bg);color:var(--accent)}
+
+/* 🌸 Strong floral background overlay */
+  body::before{
+    content:"";
+    position:fixed;
+    top:0;left:0;width:100%;height:100%;
+    background-image:
+      url('https://img.pikbest.com/backgrounds/20241130/elegant-goemetry-waves-with-flowers-3d-interior-mural-wall-decor-wallpaper-for-living-room_11149788.jpg!bwr800');
+    background-size:cover;
+    background-repeat:no-repeat;
+    background-attachment:fixed;
+    background-position:center;
+    opacity:0.22;
+    z-index:-1;
+  }
+
+
+
+
+    header{background:#111;color:#fff;padding:18px 24px;display:flex;align-items:center;justify-content:space-between;position:relative}
+    header h1{margin:0;font-size:20px;letter-spacing:0.4px}
+    header nav a{color:#fff;margin-left:12px;text-decoration:none;position:relative}
+    header nav a.cart-link, header nav a.account-link{display:flex;align-items:center}
+    .cart-badge{background:red;color:#fff;border-radius:50%;font-size:12px;width:18px;height:18px;display:flex;align-items:center;justify-content:center;position:absolute;top:-6px;right:-6px}
+    .container{max-width:1100px;margin:28px auto;padding:0 18px}
+    .grid{display:grid;grid-template-columns:1fr 320px;gap:20px}
+    .card{background:var(--card);border-radius:12px;padding:16px;box-shadow:0 6px 18px rgba(12,18,30,0.06)}
+    .products{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:16px}
+    .product{border-radius:10px;overflow:hidden;background:#fff;border:1px solid #eee}
+    .product img{width:100%;height:260px;object-fit:cover}
+    .product .body{padding:12px}
+    .product h3{margin:0 0 6px;font-size:16px}
+    .product p{margin:0 0 10px;color:var(--muted);font-size:13px}
+    .product .meta{display:flex;justify-content:space-between;align-items:center}
+    .btn{display:inline-block;padding:8px 12px;border-radius:8px;text-decoration:none;background:var(--primary);color:#fff;font-weight:600;border:none;cursor:pointer}
+    .btn.alt{background:#eee;color:var(--accent)}
+    .btn.delete{background:red;color:#fff;}
+    .cart-item{display:flex;gap:12px;margin-bottom:12px}
+    .cart-item img{width:64px;height:64px;object-fit:cover;border-radius:6px}
+    label{display:block;margin-bottom:6px;font-weight:600}
+    input[type=text], input[type=email], input[type=tel], input[type=password], textarea, select{width:100%;padding:10px;border-radius:8px;border:1px solid #ddd}
+    .admin-actions{display:flex;gap:8px;flex-wrap:wrap}
+    .small{font-size:13px;padding:6px 10px}
+    footer{padding:24px;text-align:center;color:var(--muted)}
+    .modal-overlay{position:fixed;top:0;left:0;width:100%;height:100%;background:rgba(0,0,0,0.5);display:none;align-items:center;justify-content:center;z-index:999}
+    .modal{background:#fff;border-radius:12px;padding:20px;width:90%;max-width:500px;max-height:80%;overflow-y:auto;position:relative}
+    .modal h3{margin-top:0}
+    .modal .close-btn{position:absolute;top:12px;right:12px;background:red;color:#fff;border:none;padding:6px 10px;border-radius:6px;cursor:pointer}
+    .order-item{border-bottom:1px solid #eee;padding:10px 0;margin-bottom:10px}
+    .order-item:last-child{border-bottom:none;margin-bottom:0;padding-bottom:0}
+    @media (max-width:900px){.grid{grid-template-columns:1fr} .product img{height:200px}}
+  </style>
+
+  <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-database-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-auth-compat.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/emailjs-com@3/dist/email.min.js"></script>
+</head>
+<body>
+  <header>
+    <h1>Ïsra Abaya</h1>
+    <nav>
+      <a href="#shop">Shop</a>
+      <a href="#promotions">Promotions</a>
+      <a href="admin.html">Admin</a>
+      <a href="#" class="cart-link" onclick="openCheckout()">Cart
+        <span id="cartBadge" class="cart-badge">0</span>
+      </a>
+      <a href="#" class="account-link" onclick="openAccount()">My Account (<span id="loginStatus">Not logged in</span>)</a>
+    </nav>
+  </header>
+
+  <main class="container">
+    <section id="shop-section" class="grid">
+      <div>
+        <div class="card">
+          <label for="categoryFilter">Filter by category</label>
+          <select id="categoryFilter"><option value="all">All</option></select>
+        </div>
+        <div class="card" style="margin-top:16px">
+          <h2>Promotional Items</h2>
+          <div id="promoList" class="products" style="margin-top:12px"></div>
+        </div>
+        <div class="card" style="margin-top:16px">
+          <h2>Products</h2>
+          <div id="products" class="products" style="margin-top:12px"></div>
+        </div>
+      </div>
+
+      <aside>
+        <div class="card">
+          <h3>Cart</h3>
+          <div id="cartItems"></div>
+          <div style="margin-top:12px"><strong>Total: Rs. <span id="cartTotal">0.00</span></strong></div>
+          <div style="margin-top:12px"><button id="checkoutBtn" class="btn" onclick="openCheckout()">Checkout</button></div>
+        </div>
+        <div class="card" style="margin-top:12px">
+          <h3>Quick Search</h3>
+          <input id="q" type="text" placeholder="Search name or category" oninput="renderProducts()" />
+        </div>
+      </aside>
+    </section>
+
+    <!-- Checkout Modal -->
+    <div id="checkout" class="modal-overlay">
+      <div class="modal">
+        <button class="close-btn" onclick="closeCheckout()">X</button>
+        <h3>Checkout — enter customer details</h3>
+        <label>Full name</label><input id="custName" type="text" />
+        <label>Email</label><input id="custEmail" type="email" />
+        <label>Phone</label><input id="custPhone" type="tel" />
+        <label>Delivery address</label><textarea id="custAddress" rows="3"></textarea>
+        <div style="margin-top:12px;display:flex;gap:8px">
+          <button class="btn" onclick="placeOrder()">Place order</button>
+          <button class="btn alt" onclick="closeCheckout()">Cancel</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Account / Orders Modal -->
+    <div id="accountModal" class="modal-overlay">
+      <div class="modal">
+        <button class="close-btn" onclick="closeAccount()">X</button>
+        <div id="accountContent"></div>
+      </div>
+    </div>
+
+    <!-- Order Edit Modal -->
+    <div id="editOrderModal" class="modal-overlay">
+      <div class="modal">
+        <button class="close-btn" onclick="closeEditOrder()">X</button>
+        <h3>Edit Order</h3>
+        <div id="editOrderItems"></div>
+        <div style="margin-top:12px">
+          <button class="btn" onclick="saveEditedOrder()">Save Changes</button>
+          <button class="btn alt" onclick="closeEditOrder()">Cancel</button>
+        </div>
+      </div>
+    </div>
+
+    <footer>© Ïsra Abaya</footer>
+  </main>
+
+  <script>
+    const firebaseConfig={apiKey:"AIzaSyDsX35jGRSCeBF9uMK17UAjP0_oR92Qdt0",authDomain:"isra-abaya.firebaseapp.com",databaseURL:"https://isra-abaya-default-rtdb.asia-southeast1.firebasedatabase.app",projectId:"isra-abaya",storageBucket:"isra-abaya.firebasestorage.app",messagingSenderId:"130998946675",appId:"1:130998946675:web:e78ff83033c2a5151e5306"};
+    firebase.initializeApp(firebaseConfig);
+    const db=firebase.database(),auth=firebase.auth();
+
+    let PRODUCTS=[],currentUserId=null,editingOrderId=null,editingOrderData=null;
+
+    // EmailJS init
+    emailjs.init("YOUR_EMAILJS_USERID"); // replace with your EmailJS user ID
+
+    function sendEmail(to, subject, body){
+      emailjs.send("YOUR_SERVICE_ID","YOUR_TEMPLATE_ID",{to_email:to,subject:subject,message:body})
+        .then(res=>console.log("Email sent:",res))
+        .catch(err=>console.error("Email error:",err));
+    }
+
+    // Force logout previous users
+    window.addEventListener("load",()=>{auth.signOut();updateLoginStatus(null);});
+
+    function updateLoginStatus(user){
+      document.getElementById("loginStatus").textContent = user ? user.email : "Not logged in";
+    }
+
+    function loadProducts(){
+      db.ref('products').on('value',snap=>{
+        const val=snap.val()||{};PRODUCTS=Object.keys(val).map(id=>({id,...val[id]}));
+        renderProducts();
+      });
+    }loadProducts();
+
+    function productCard(p){
+      const el=document.createElement('div');el.className='product';
+      el.innerHTML=`<img src="${p.image||'https://via.placeholder.com/400x300?text=No+Image'}"/>
+      <div class="body"><h3>${p.name}</h3><p>${p.category||''}</p>
+      <div class="meta"><strong>Rs. ${Number(p.price||0).toFixed(2)}</strong>
+      <button class="btn small" onclick="addToCart('${p.id}')">Add</button></div></div>`;
+      return el;
+    }
+
+  
+  // Render products with category filter applied
+  function renderProducts(){
+    const list = document.getElementById('products');
+    list.innerHTML = '';
+
+    const filter = document.getElementById('categoryFilter').value;
+    const query = document.getElementById('q')?.value.toLowerCase() || '';
+
+    PRODUCTS.forEach(p => {
+      // Apply category filter and search query
+      if ((filter === 'all' || p.category === filter) &&
+          (p.name.toLowerCase().includes(query) || (p.category || '').toLowerCase().includes(query))) {
+        list.appendChild(productCard(p));
+      }
+    });
+  }
+
+
+function renderPromotions() {
+  const promoList = document.getElementById('promoList');
+  promoList.innerHTML = '';
+
+  const promos = PRODUCTS.filter(p => p.promo === true || p.promo === "true");
+  promos.forEach(p => promoList.appendChild(productCard(p)));
+
+  if (promos.length === 0) {
+    promoList.innerHTML = '<p style="color:#666;font-size:14px;">No promotional items at the moment.</p>';
+  }
+}
+
+
+
+
+  // Populate category dropdown dynamically
+  function populateCategories() {
+    const select = document.getElementById('categoryFilter');
+    // Get unique categories from PRODUCTS
+    const categories = [...new Set(PRODUCTS.map(p => p.category).filter(Boolean))];
+    // Clear previous options except 'All'
+    select.innerHTML = '<option value="all">All</option>';
+    categories.forEach(cat => {
+      const opt = document.createElement('option');
+      opt.value = cat;
+      opt.textContent = cat;
+      select.appendChild(opt);
+    });
+
+    // Re-render products when category changes
+    select.onchange = renderProducts;
+  }
+
+  // Load products from Firebase
+  function loadProducts(){
+    db.ref('products').on('value', snap => {
+      const val = snap.val() || {};
+      PRODUCTS = Object.keys(val).map(id => ({id, ...val[id]}));
+      populateCategories(); // Populate category dropdown
+      renderProducts();     // Render products
+      renderPromotions();
+    });
+  }
+  loadProducts();
+
+
+
+    function getCartKey(){return currentUserId?`cart_${currentUserId}`:'cart_guest'}
+    function getCart(){return JSON.parse(localStorage.getItem(getCartKey())||'[]')}
+    function saveCart(c){localStorage.setItem(getCartKey(),JSON.stringify(c));renderCart();}
+
+    function addToCart(id){
+      if(!auth.currentUser){alert('Please login first');return;}
+      const p=PRODUCTS.find(x=>x.id===id);if(!p)return;
+      const c=getCart();const i=c.findIndex(x=>x.id===id);
+      if(i>-1)c[i].qty+=1;else c.push({id:p.id,name:p.name,price:p.price,image:p.image||'',qty:1});
+      saveCart(c);
+    }
+
+    function renderCart(){
+      const c=getCart(),el=document.getElementById('cartItems');el.innerHTML='';let t=0;
+      c.forEach((it,i)=>{t+=it.qty*it.price;const d=document.createElement('div');d.className='cart-item';
+        d.innerHTML=`<img src="${it.image}"/><div style="flex:1"><b>${it.name}</b>
+        <div>Rs. ${it.price} × <input type="number" min="1" value="${it.qty}" onchange="c[${i}].qty=this.value;saveCart(c)"/></div></div>
+        <button class="btn alt small" onclick="c.splice(${i},1);saveCart(c)">Remove</button>`;el.appendChild(d);
+      });
+      document.getElementById('cartTotal').textContent=t.toFixed(2);
+      document.getElementById('cartBadge').textContent=c.reduce((a,i)=>a+i.qty,0);
+    }renderCart();
+
+    function openCheckout(){if(!auth.currentUser)return alert('Login required');document.getElementById('checkout').style.display='flex';}
+    function closeCheckout(){document.getElementById('checkout').style.display='none';}
+
+    function placeOrder(){
+      const c=getCart();if(!c.length)return alert('Cart empty');
+      const o={customer:{uid:auth.currentUser.uid,email:auth.currentUser.email},items:c,total:c.reduce((a,i)=>a+i.price*i.qty,0),status:'ordered',createdAt:Date.now()};
+      const newRef = db.ref('orders').push(o,err=>{
+        if(!err){
+          localStorage.removeItem(getCartKey());renderCart();alert('Order placed!');
+          sendEmail(auth.currentUser.email,"Your Order has been placed",
+            `Dear Customer,\n\nYour order #${newRef.key} has been successfully placed.\nTotal: Rs. ${o.total.toFixed(2)}\nThank you for shopping!`);
+        }
+      });
+    }
+
+    function openAccount(){document.getElementById('accountModal').style.display='flex';loadAccount();}
+    function closeAccount(){document.getElementById('accountModal').style.display='none';}
+
+    function loadAccount(){
+      const c=document.getElementById('accountContent');
+      if(!auth.currentUser){c.innerHTML=`<h3>Login</h3><input id='em' type='email' placeholder='Email'><input id='pw' type='password' placeholder='Password'>
+      <button class='btn' onclick='auth.signInWithEmailAndPassword(em.value,pw.value)'>Login</button>
+      <button class='btn alt' onclick='auth.createUserWithEmailAndPassword(em.value,pw.value)'>Register</button>`;return;}
+      c.innerHTML=`<h3>My Orders</h3><div id='ordersContainer'></div><button class='btn alt' onclick='auth.signOut()'>Logout</button>`;
+      loadOrders();
+    }
+
+    function loadOrders(){
+      const uid=auth.currentUser.uid,cont=document.getElementById('ordersContainer');
+      db.ref('orders').orderByChild('customer/uid').equalTo(uid).on('value',s=>{
+        const v=s.val()||{};cont.innerHTML='';
+        Object.entries(v).forEach(([id,o])=>{
+          const d=document.createElement('div');d.className='order-item';
+          const items=o.items.map(i=>`${i.name} x${i.qty}`).join(', ');
+          d.innerHTML=`<b>Order #${id}</b><br>${items}<br>Status: ${o.status}<br>Total: Rs. ${o.total.toFixed(2)}`;
+          if(o.status!=='delivered'){
+            d.innerHTML+=`<div style='margin-top:6px'><button class='btn small' onclick="editOrder('${id}')">Edit</button>
+            <button class='btn delete small' onclick="deleteOrder('${id}')">Delete</button></div>`;
+          }
+          cont.appendChild(d);
+        });
+      });
+    }
+
+    function deleteOrder(id){
+      if(confirm('Delete this order?')){
+        db.ref('orders/'+id).remove();
+        sendEmail(auth.currentUser.email,"Order Deleted","Your order #"+id+" has been deleted by you.");
+      }
+    }
+
+    function editOrder(id){
+  editingOrderId = id;
+  db.ref('orders/'+id).once('value', s => {
+    editingOrderData = s.val();
+    if (!editingOrderData || editingOrderData.status === 'delivered') {
+      alert('Delivered orders cannot be edited.');
+      return;
+    }
+
+    const c = document.getElementById('editOrderItems');
+    c.innerHTML = '';
+
+    editingOrderData.items.forEach((it, i) => {
+      const d = document.createElement('div');
+      d.className = 'cart-item';
+      d.innerHTML = `
+        <img src='${it.image || ''}'/>
+        <div style='flex:1'>
+          <b>${it.name}</b>
+          <div>
+            Rs. ${it.price} × 
+            <input type='number' min='1' value='${it.qty}' onchange='editingOrderData.items[${i}].qty=Number(this.value)'/>
+          </div>
+        </div>
+        <button class='btn alt small' onclick='removeEditItem(${i})'>Remove</button>
+      `;
+      c.appendChild(d);
+    });
+
+    document.getElementById('editOrderModal').style.display = 'flex';
+  });
+}
+
+function removeEditItem(index){
+  editingOrderData.items.splice(index, 1);
+  renderEditOrderItems(); // refresh UI after removing
+}
+
+function renderEditOrderItems(){
+  const c = document.getElementById('editOrderItems');
+  c.innerHTML = '';
+  editingOrderData.items.forEach((it, i) => {
+    const d = document.createElement('div');
+    d.className = 'cart-item';
+    d.innerHTML = `
+      <img src='${it.image || ''}'/>
+      <div style='flex:1'>
+        <b>${it.name}</b>
+        <div>
+          Rs. ${it.price} × 
+          <input type='number' min='1' value='${it.qty}' onchange='editingOrderData.items[${i}].qty=Number(this.value)'/>
+        </div>
+      </div>
+      <button class='btn alt small' onclick='removeEditItem(${i})'>Remove</button>
+    `;
+    c.appendChild(d);
+  });
+}
+
+
+    function closeEditOrder(){document.getElementById('editOrderModal').style.display='none';}
+
+    function saveEditedOrder(){
+      if(!editingOrderData)return;
+      editingOrderData.total=editingOrderData.items.reduce((a,i)=>a+i.price*i.qty,0);
+      db.ref('orders/'+editingOrderId).update({items:editingOrderData.items,total:editingOrderData.total},err=>{
+        if(!err){
+          alert('Order updated');
+          sendEmail(auth.currentUser.email,"Order Updated","Your order #"+editingOrderId+" has been updated. New Total: Rs. "+editingOrderData.total.toFixed(2));
+          closeEditOrder();
+        }
+      });
+    }
+
+    // Admin can call this to notify customer of status change
+    function notifyCustomerStatusChange(orderId, customerEmail, newStatus){
+      sendEmail(customerEmail,"Order Status Updated","Dear Customer,\n\nThe status of your order #"+orderId+" has been updated to: "+newStatus+".");
+    }
+
+    auth.onAuthStateChanged(u=>{
+      currentUserId=u?u.uid:null;
+      updateLoginStatus(u);
+      renderCart();
+      if(u)loadAccount();
+    });
+  </script>
+</body>
+</html>
